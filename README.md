@@ -1,98 +1,81 @@
-# PlayableWishes
+# Tidy the Shelf: a Christmas card for The People's Letters
 
-**Make a Christmas card that's a little game, and point the people
-you love towards a charity you care about.**
+**A playable Christmas card for The People's Letters, a worker-owned co-operative bookshop and community hub in Bethnal Green, built on diversity and
+collective care.**
 
-[Open the sample card](https://playablestories.github.io/PlayableWishes/) ·
-[See an example game](https://playablestories.github.io/PlayableWishes/examples/light-the-tree/)
+[Play the card](https://playablestories.github.io/peoples-letter/) ·
+[Make a personal link](https://playablestories.github.io/peoples-letter/make-link.html)
 
-Whoever you send it to opens a white envelope, reads your message
-and plays your game. At the end, they find the charity you chose.
-The envelope is already made. You make the game inside it.
+Whoever you send it to opens a white envelope, reads your message and tidies a messy bookshelf.
+At the end, they're invited to join the shop's campaign: **2,000 books sold before the year ends**.
 
-No coding experience needed. You describe your idea, and an AI
-helper builds it with you.
+## How it plays
 
-## 1. Think first (10 minutes, pen and paper)
+The feeling is cosy and unhurried. There's no wrong way to sort, and you can't win or lose.
 
-- **Which charity?** Pick one you care about.
-- **What should the person playing feel?** One word is enough.
-- **Which Christmas ritual is one small change away from that
-  feeling?** Wrapping, unwrapping, decorating a tree, an advent
-  calendar, pulling a cracker, filling a stocking, setting the
-  table… change one thing about it so it tells your charity's story.
+1. **A messy shelf.** 20 books start shuffled and crooked across three shelves, under twinkling
+   fairy lights, a sprig of holly and a dusting of snow.
+2. **Tap, then tap.** Tap a book to pick it up. The line at the top shows its title, author
+   and category, and "★ Bestseller" for the 5 bestsellers. Then tap another book to slide it in
+   just before that one, tap a dotted gap to put it at the end of a shelf, or tap it again to put
+   it back. Each shelf holds up to 9 books.
+3. **"I think I've finished."** This button is always there. The shop takes one guess at how you
+   sorted the shelf. **"Yes, that's it!"** ends the card, and **"Not yet"** lets you keep tidying.
+4. **The last screen** tells you about The People's Letters, and **Buy a book** opens their
+   [campaign post on Instagram](https://www.instagram.com/nikitalksclass/p/DgkCBx5iBSP/?hl=en).
 
-Draw a quick sketch of what the player sees and taps.
+### How the shop guesses (no AI)
 
-## 2. Make your own copy
+The shop reads the shelf like a page: top shelf left to right, then the next shelf down. Each
+way of sorting gets a score from 0 (messy) to 1 (all done). The highest score above 0.5 wins.
 
-1. Sign in to GitHub (or make a free account at github.com).
-2. On this page, click the green **Use this template** button
-   (top right, next to **Code**), then **Create a new repository**.
-3. Give it a name, such as `wish-bookshop`. Keep it **Public**.
-   Click **Create repository**.
+| The shop asks | What it looks for |
+|---|---|
+| Alphabetical, A to Z? | Titles in order, either direction, ignoring "The" and "A" |
+| By author's surname? | Surnames in order, either direction |
+| By category? | The share of books standing next to a book of the same kind |
+| By colour, like a rainbow? | How close the spine-to-spine colours are to a smooth rainbow |
+| Bestsellers first? / All the bestsellers together? | The biggest group of bestsellers together on one shelf: all 5 together scores 1.0 on the top shelf, 0.8 on the middle and 0.6 on the bottom |
+| Hmm, I can't quite tell… by which one you'd lend your neighbour? | Nothing scores above 0.5, including a shelf that's still messy |
 
-## 3. Switch on your card's web address
+All of this lives in `game.js`, under "THE SHOP'S GUESS".
 
-1. In your new copy, go to **Settings**, then **Pages** (left side).
-2. Under **Branch**, choose **main** and **/ (root)**, then **Save**.
-3. Wait a minute or two and refresh. Your card's address appears at
-   the top. It looks like
-   `https://your-name.github.io/wish-bookshop/`
+### The books
 
-## 4. Build your game with an AI helper
+All 20 books and authors are made up, chosen to suit a radical, community-minded bookshop:
+politics, poetry, queer and migrant stories, kids' books, zines and cookbooks. They're listed at
+the top of `game.js`, each with a title, author, category and spine colour. Add `best: true` to
+make a book a bestseller.
 
-Open your copy in an AI coding tool, for example:
+## Sending it
 
-- **Claude Code on the web:** go to claude.ai/code, connect GitHub
-  if it asks, and choose your copy.
-- **Replit:** create a new app, choose **Import from GitHub**, paste
-  your copy's address, and use **Agent**.
+1. Open [make-link.html](https://playablestories.github.io/peoples-letter/make-link.html).
+2. Type who it's for, who it's from and a message, then copy the link.
+3. Send one link per person.
 
-Then tell it your idea. You can start with this:
+You can also add the details to the address yourself:
+`https://playablestories.github.io/peoples-letter/?to=Sam&from=Ali&msg=Merry%20Christmas`
 
-> I'm making a Christmas card game for [charity]. When people play
-> it, I want them to feel [feeling]. The game is like [Christmas
-> ritual], except [your change]. It ends when [ending]. Please talk
-> it through with me first, then build the smallest playable
-> version.
+## Changing it
 
-The helper already knows the rules of this project, so you can just
-talk to it in plain words.
+| To change… | Edit |
+|---|---|
+| The shop's name, link or message on the last screen | `card.config.js` (`charity`) |
+| The default greeting and the card's colours | `card.config.js` (`defaults`, `colours`) |
+| The books, the shelf, the decorations or the shop's guesses | `game.js` |
 
-## 5. Play it, then change it
+The campaign message says "over 1,000" books sold. Update it in `card.config.js` as sales grow.
 
-Play your game. Ask for changes the way you'd say them to a friend:
-"make the books bigger", "make it a bit slower", "add a gentle sound
-when you get one right". Small steps work best.
+Changes merged into `main` go live on the card a minute or two later (it's served by GitHub
+Pages). To try it on your own computer first, run `python3 -m http.server 8000` in this folder,
+then open http://localhost:8000/?to=Sam&from=Ali
 
-Then ask it to add your charity:
+The rules for AI coding helpers are in `AGENTS.md`. More technical notes, such as the game
+contract, testing and hosting, are in [TECHNICAL.md](TECHNICAL.md).
 
-> Set my charity to [name], with the donation page [link] and this
-> sentence about why it matters: [one or two sentences].
+## Make your own
 
-## 6. Save it to your card
-
-- **Claude Code on the web:** it saves your work as a *pull request*.
-  Open it on GitHub and click **Merge pull request**.
-- **Replit:** ask Agent to push your changes to GitHub.
-
-After a minute or two, open your card's address from step 3 to play
-it for real. Try it on your phone too.
-
-## 7. Send it
-
-Open your card's address with `make-link.html` on the end, e.g.
-`https://your-name.github.io/wish-bookshop/make-link.html`
-Type who it's for, copy the link and send it.
-
-## Didn't finish tonight?
-
-That's fine. Your game only has to work for one person: the one you
-send it to. Keep going at home, and share your link with the group
-when it's ready.
-
----
-
-Comfortable with code? See [TECHNICAL.md](TECHNICAL.md) for the game
-contract, testing and hosting details.
+This card is built on [PlayableWishes](https://github.com/PlayableStories/PlayableWishes), a
+template for Christmas cards that are little games, each pointing to a cause you care about.
+The envelope is already made, and you build the game inside it with an AI helper. Start from the
+template's README.
