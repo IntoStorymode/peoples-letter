@@ -53,7 +53,8 @@ function startGame(stage, cardComplete) {
     .pl-cap { min-height:42px; margin:0; padding:6px 12px; border-radius:10px; background:#fffdf8;
       box-shadow:0 1px 0 #e4d9c6; display:flex; align-items:center; justify-content:center; text-align:center; }
     .pl-cap b { font-family:Fraunces, Georgia, serif; font-weight:600; }
-    .pl-case { flex:1; min-height:0; display:flex; flex-direction:column; gap:0; padding:8px 8px 0;
+    .pl-casewrap { flex:1; min-height:0; display:flex; flex-direction:column; position:relative; }
+    .pl-case { flex:1; min-height:0; display:flex; flex-direction:column; gap:0; padding:26px 8px 0;
       background:#6e4529; border-radius:8px 8px 4px 4px; box-shadow:inset 0 0 0 4px #5a381f; }
     .pl-shelf { flex:1; min-height:0; display:flex; align-items:flex-end; padding:6px 6px 0;
       background:linear-gradient(#3d2614, #4e311b); border-bottom:10px solid #9a6a43; cursor:default; }
@@ -78,6 +79,22 @@ function startGame(stage, cardComplete) {
     .pl-wiggle { animation:pl-wiggle .35s; }
     @keyframes pl-wiggle { 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
     .pl-foot { display:flex; justify-content:center; }
+
+    /* Christmas decorations: drawn on top of the bookcase, but taps pass straight through. */
+    .pl-deco { position:absolute; inset:0; pointer-events:none; }
+    .pl-snow { position:absolute; left:2px; right:2px; top:0; height:8px; border-radius:8px 8px 0 0;
+      background:radial-gradient(circle at 7px 1px, #fff 5px, transparent 5.5px) 0 0 / 14px 8px repeat-x,
+        linear-gradient(#fff, #fff) 0 0 / 100% 3px no-repeat;
+      filter:drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
+    .pl-lights { position:absolute; left:14px; right:14px; top:5px; height:22px; }
+    .pl-lights svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+    .pl-bulb { position:absolute; width:7px; height:10px; margin-left:-3.5px; border-radius:50% 50% 50% 50% / 40% 40% 60% 60%;
+      background:var(--b); box-shadow:0 0 7px 2px var(--b); animation:pl-twinkle 1.6s ease-in-out infinite alternate; }
+    .pl-bulb::before { content:""; position:absolute; left:1.5px; top:-3px; width:4px; height:4px; border-radius:1px; background:#3a3f36; }
+    @keyframes pl-twinkle { to { opacity:.45; box-shadow:0 0 2px 0 var(--b); } }
+    .pl-holly { position:absolute; left:-10px; top:-12px; width:52px; height:40px; transform:rotate(-12deg);
+      filter:drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+    @media (prefers-reduced-motion: reduce) { .pl-bulb { animation:none; } }
     .pl-ask { position:absolute; inset:0; display:grid; place-items:center; padding:18px; background:rgba(42,33,24,.45); }
     .pl-card { width:min(100%, 360px); background:#fffdf8; border-radius:12px; padding:22px; text-align:center;
       box-shadow:0 16px 30px rgba(0,0,0,.3); }
@@ -91,13 +108,45 @@ function startGame(stage, cardComplete) {
   root.className = "pl-root";
   root.innerHTML = `
     <p class="pl-cap" aria-live="polite"></p>
-    <div class="pl-case" role="group" aria-label="Bookcase"></div>
+    <div class="pl-casewrap">
+      <div class="pl-case" role="group" aria-label="Bookcase"></div>
+      <div class="pl-deco" aria-hidden="true">
+        <div class="pl-snow"></div>
+        <div class="pl-lights">
+          <svg viewBox="0 0 100 20" preserveAspectRatio="none">
+            <path d="M0 3 Q12.5 17 25 3 T50 3 T75 3 T100 3" fill="none" stroke="#2c3328" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </div>
+        <svg class="pl-holly" viewBox="0 0 52 40">
+          <path d="M26 22 C20 10 9 8 3 13 C8 14 8 18 5 20 C10 20 11 24 9 27 C15 25 20 26 26 22Z" fill="#2f7d3a"/>
+          <path d="M26 22 C32 10 43 8 49 13 C44 14 44 18 47 20 C42 20 41 24 43 27 C37 25 32 26 26 22Z" fill="#256b30"/>
+          <path d="M26 22 C20 16 12 14 6 16 M26 22 C32 16 40 14 46 16" stroke="#1b4d23" stroke-width="1" fill="none"/>
+          <circle cx="22" cy="23" r="4" fill="#c41e3a"/><circle cx="30" cy="23" r="4" fill="#c41e3a"/><circle cx="26" cy="28" r="4" fill="#b01a33"/>
+          <circle cx="21" cy="21.8" r="1.2" fill="#fff" opacity=".7"/><circle cx="29" cy="21.8" r="1.2" fill="#fff" opacity=".7"/><circle cx="25" cy="26.8" r="1.2" fill="#fff" opacity=".7"/>
+        </svg>
+      </div>
+    </div>
     <div class="pl-foot"><button type="button" class="btn pl-done">I think I've finished</button></div>
   `;
   stage.append(style, root);
   const cap = root.querySelector(".pl-cap");
   const bookcase = root.querySelector(".pl-case");
   const doneBtn = root.querySelector(".pl-done");
+
+  // Fairy lights: three bulbs hanging from each dip of the wire, in festive colours.
+  // The wire dips in four curves; y = how far down the curve each bulb hangs.
+  const LIGHTS = ["#ffd54a", "#e63946", "#7bd389", "#6ec1ff", "#ff9f1c"];
+  const lights = root.querySelector(".pl-lights");
+  for (let k = 0; k < 12; k++) {
+    const dip = Math.floor(k / 3), u = [0.25, 0.5, 0.75][k % 3];
+    const bulb = document.createElement("span");
+    bulb.className = "pl-bulb";
+    bulb.style.left = (25 * (dip + u)) + "%";
+    bulb.style.top = ((3 + 28 * u * (1 - u)) * 1.1 + 2) + "px"; // follows the wire's curve (22px tall box)
+    bulb.style.setProperty("--b", LIGHTS[k % LIGHTS.length]);
+    bulb.style.animationDelay = (k * 0.37 % 1.6).toFixed(2) + "s";
+    lights.append(bulb);
+  }
 
   // One button per book. The outer button is what moves; the inner cover tilts and lifts.
   const spines = BOOKS.map((b, i) => {
