@@ -18,7 +18,7 @@
     <form id="f">
       <label>To <input id="to" name="to" autocomplete="off" placeholder="Mum" required></label>
       <label>From <input id="from" name="from" autocomplete="off" placeholder="Will"></label>
-      <label>Message <textarea id="msg" name="msg" placeholder="Leave blank to use the message from card.config.js"></textarea></label>
+      <label>Message <textarea id="msg" name="msg"></textarea></label>
       <button class="btn full" type="submit">Make the link</button>
     </form>
     <div class="out" id="out" hidden>
@@ -41,6 +41,9 @@
     document.documentElement.style.setProperty("--" + k, v);
   }
   const $ = s => document.querySelector(s);
+
+  // Show the card's default message as the placeholder: it's what they'll see if this is left blank.
+  $("#msg").placeholder = (((window.CARD || {}).defaults || {}).message) || "";
   $("#f").addEventListener("submit", e => {
     e.preventDefault();
     const params = new URLSearchParams();
