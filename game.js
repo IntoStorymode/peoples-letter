@@ -410,7 +410,7 @@ function startGame(stage, cardComplete) {
       const card = ask.querySelector(".pl-card");
       card.innerHTML = `<h3>Perfect.</h3><p>There's no wrong way to sort a shelf. Thank you for helping out at The People's Letters.</p>`;
       card.setAttribute("aria-live", "polite");
-      finishTimer = setTimeout(cardComplete, 1800);
+      finishTimer = setTimeout(cardComplete, 2600); // + 0.4s in the envelope = 3s on screen
     });
   });
 
