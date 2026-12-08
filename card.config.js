@@ -6,9 +6,9 @@ window.CARD = {
   // The charity your card points to. "url" should be the charity's OWN donation page
   // (for example their JustGiving or website donate page). Leave it "" until you have one.
   charity: {
-    name: "Your charity's name",
-    url: "",
-    why: "One or two sentences on why this charity matters to you."
+    name: "The People's Letters",
+    url: "https://www.crowdfunder.co.uk/p/the-peoples-letters",
+    why: "A worker-owned co-operative bookshop and community hub in Bethnal Green, built on diversity and collective care. Join their crowdfunder and be part of it."
   },
 
   // Used when the link doesn't say who the card is to / from.
