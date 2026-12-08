@@ -92,7 +92,7 @@
 
   // Reveal screen links
   const donate = $("#donate");
-  if (ch.url) { donate.href = ch.url; donate.textContent = "Give to " + (ch.name || "the charity"); }
+  if (ch.url) { donate.href = ch.url; donate.textContent = "Buy a book"; }
   else { donate.hidden = true; $("#nolink").hidden = false; }
 
   const mine = $("#mine");
