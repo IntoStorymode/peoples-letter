@@ -215,7 +215,7 @@ function startGame(stage, cardComplete) {
 
   // ===== THE SHOP'S GUESS (plain rules, no AI) =====
   // Read the shelf like a page: top shelf left to right, then the next shelf down.
-  // Each way of sorting gets a score from 0 (looks random) to 1 (spot on).
+  // Each way of sorting gets a score from 0 (messy) to 1 (all done); the highest above 0.5 wins.
 
   // Share of all pairs that are in order by key, rescaled so random ≈ 0 and perfect = 1.
   // Pairs with equal keys are skipped.
@@ -248,30 +248,60 @@ function startGame(stage, cardComplete) {
   const sortTitle = t => t.toLowerCase().replace(/^(the|a) /, "");
   const surname = b => (b.sortName || b.author.split(" ").pop()).toLowerCase();
 
-  function scores(order) {
-    // Colour: a rainbow can start anywhere on the colour wheel and run either way.
+  const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+
+  // Colour yardsticks, worked out once from the books themselves:
+  // RAINBOW = the shortest walk round the colour wheel visiting every spine (a perfect rainbow),
+  // MESSY = how far the walk is on an average random shelf.
+  const COLOURED = BOOKS.map((_, i) => i).filter(i => HUES[i] !== null);
+  const RAINBOW = (() => {
+    const h = COLOURED.map(i => HUES[i]).sort((x, y) => x - y);
+    const gaps = h.map((v, k) => k ? v - h[k - 1] : v + 360 - h[h.length - 1]);
+    return 360 - Math.max(...gaps);
+  })();
+  const MESSY = (() => {
+    let sum = 0, n = 0;
+    COLOURED.forEach((a, x) => COLOURED.slice(x + 1).forEach(b => { sum += hueGap(HUES[a], HUES[b]); n++; }));
+    return sum / n * (COLOURED.length - 1);
+  })();
+  const SHELF_WEIGHT = [1, 0.8, 0.6]; // top, middle, bottom
+  const BESTSELLERS = BOOKS.filter(b => b.best).length;
+
+  // Every score runs from 0 (messy) to 1 (all done), so 0.8 means "80% of the way there".
+  function scores() {
+    const order = shelves.flat();
+
+    // Colour: how far the walk from spine to spine has shrunk from messy towards a rainbow.
+    // Close colours (say pink and red) cost little in either order; black spines are skipped.
     const coloured = order.filter(i => HUES[i] !== null);
-    let colour = 0;
-    coloured.forEach(start => {
-      colour = Math.max(colour, eitherWay(coloured, i => (HUES[i] - HUES[start] + 360) % 360));
+    let walk = 0;
+    for (let k = 1; k < coloured.length; k++) walk += hueGap(HUES[coloured[k]], HUES[coloured[k - 1]]);
+    const colour = Math.max(0, Math.min(1, (MESSY - walk) / (MESSY - RAINBOW)));
+
+    // Category: the share of books standing next to at least one book of the same kind.
+    const sameCat = (x, y) => y !== undefined && BOOKS[x].cat === BOOKS[y].cat;
+    const category = order.filter((x, k) => sameCat(x, order[k - 1]) || sameCat(x, order[k + 1])).length / order.length;
+
+    // Bestsellers: the biggest group standing together on one shelf, worth more higher up
+    // (all 5 together = 1.0 on the top shelf, 0.8 in the middle, 0.6 at the bottom).
+    // A lone book is always "together", so the first in a group doesn't count.
+    let bestsellers = 0, bestShelf = 0;
+    shelves.forEach((list, s) => {
+      let run = 0, most = 0;
+      list.forEach(i => { run = BOOKS[i].best ? run + 1 : 0; most = Math.max(most, run); });
+      const score = Math.max(0, most - 1) / (BESTSELLERS - 1) * SHELF_WEIGHT[s];
+      if (score > bestsellers) { bestsellers = score; bestShelf = s; }
     });
 
-    // Category: how many neighbours share a category, compared with a random shelf.
-    const cats = new Set(BOOKS.map(b => b.cat));
-    let same = 0;
-    for (let k = 1; k < order.length; k++) if (BOOKS[order[k]].cat === BOOKS[order[k - 1]].cat) same++;
-    const most = order.length - cats.size;
-    let chance = 0;
-    cats.forEach(c => { const m = BOOKS.filter(b => b.cat === c).length; chance += m * (m - 1); });
-    const base = (chance / (order.length * (order.length - 1))) * (order.length - 1) / most;
-    const category = Math.max(0, (same / most - base) / (1 - base));
-
     return {
-      category,
-      alphabetical: eitherWay(order, i => sortTitle(BOOKS[i].title)),
-      author: eitherWay(order, i => surname(BOOKS[i])),
-      colour,
-      bestsellers: agree(order, i => BOOKS[i].best ? 0 : 1)
+      scores: {
+        category,
+        alphabetical: eitherWay(order, i => sortTitle(BOOKS[i].title)),
+        author: eitherWay(order, i => surname(BOOKS[i])),
+        colour,
+        bestsellers
+      },
+      bestShelf
     };
   }
 
@@ -281,22 +311,17 @@ function startGame(stage, cardComplete) {
     author: "By author's surname?",
     colour: "By colour, like a rainbow?",
     bestsellers: "Bestsellers first?",
+    bestTogether: "All the bestsellers together?",
     lend: "Hmm, I can't quite tell… by which one you'd lend your neighbour?"
   };
 
-  // How high each score must be before the shop is confident. Tuned so a messy shelf almost
-  // never fools it, but a shelf with two or three books out of place still counts.
-  // (Category is a gentler measure; bestsellers is easy to get by luck with only 5 of them.)
-  const BAR = { category: 0.45, alphabetical: 0.6, author: 0.6, colour: 0.65, bestsellers: 0.75 };
-
-  // The score furthest over its bar wins; ties go to whichever is listed first above.
+  // The most likely way wins, as long as it's over half done (above 0.5).
+  // Ties go to whichever is listed first in scores().
   function guess() {
-    const s = scores(shelves.flat());
-    let pick = "lend", best = 0;
-    Object.keys(BAR).forEach(k => {
-      const margin = s[k] - BAR[k];
-      if (margin >= 0 && (pick === "lend" || margin > best)) { pick = k; best = margin; }
-    });
+    const { scores: s, bestShelf } = scores();
+    let pick = "lend", top = 0.5;
+    Object.keys(s).forEach(k => { if (s[k] > top) { pick = k; top = s[k]; } });
+    if (pick === "bestsellers" && bestShelf > 0) pick = "bestTogether"; // grouped, but not on the top shelf
     return pick;
   }
 
