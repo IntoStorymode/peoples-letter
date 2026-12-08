@@ -2,7 +2,7 @@
   TIDY THE SHELF — a Christmas card for The People's Letters
   A messy bookcase of 20 (made-up) books. Tap a book to pick it up, tap where
   it should go. Sort them however you like, for as long as you like. When you
-  press "I think I've finished", the shop asks how you sorted it.
+  press "I think I've finished", the shop guesses how you sorted it.
   "Yes, that's it!" ends the card; "Not yet" lets you keep tidying.
   Follows the contract in AGENTS.md: startGame(stage, cardComplete).
 */
@@ -14,24 +14,24 @@ function startGame(stage, cardComplete) {
   // "spine" is an optional shorter title for the spine when the full one is long.
   const BOOKS = [
     { title: "A Long Table for Everyone", author: "Nadia Farouk", cat: "Cookbooks", colour: "#c8553d" },
-    { title: "Rice, Salt & Sunday", author: "Teodora Quispe", cat: "Cookbooks", colour: "#e9c46a" },
+    { title: "Rice, Salt & Sunday", author: "Teodora Quispe", cat: "Cookbooks", colour: "#e9c46a", best: true },
     { title: "A Kitchen Called Home", author: "Leila Haddad-Moore", cat: "Cookbooks", colour: "#ffb4a2" },
     { title: "Who Owns the Corner Shop?", author: "Desmond Achterberg", cat: "Politics", colour: "#264653" },
     { title: "Ten Hands, One Roof", author: "Ffion Adeyemi", cat: "Politics", colour: "#2a9d8f" },
-    { title: "The Mutual Aid Almanac", author: "Corinne Delacroix", cat: "Politics", colour: "#bc4749" },
+    { title: "The Mutual Aid Almanac", author: "Corinne Delacroix", cat: "Politics", colour: "#bc4749", best: true },
     { title: "We Kept the Lights On", author: "Marisol Ortega", cat: "Politics", colour: "#ffd166" },
     { title: "Rent Strike Lullabies", author: "Mo Kaur", cat: "Poetry", colour: "#8e5572" },
     { title: "Library of Small Kindnesses", author: "Hamid Şahin", cat: "Poetry", colour: "#a7c957" },
-    { title: "Odes to the Night Bus", author: "Tomek Lisowski", cat: "Poetry", colour: "#457b9d" },
+    { title: "Odes to the Night Bus", author: "Tomek Lisowski", cat: "Poetry", colour: "#457b9d", best: true },
     { title: "Lavender Lines", author: "Sunny Achebe-Park", cat: "Queer stories", colour: "#b8a1d9" },
     { title: "Soft Armour for Hard Days", author: "Jules Okafor-Byrne", cat: "Queer stories", colour: "#f4a6c0" },
     { title: "Glitter on the Picket Line", author: "Alex Rowan-Tse", cat: "Queer stories", colour: "#9b5de5" },
-    { title: "Postcards from Brick Lane", author: "Rubina Chowdhury", cat: "Migrant stories", colour: "#b5651d" },
+    { title: "Postcards from Brick Lane", author: "Rubina Chowdhury", cat: "Migrant stories", colour: "#b5651d", best: true },
     { title: "Salt Water Passport", author: "Kofi Mensah-Lowe", cat: "Migrant stories", colour: "#3d5a80" },
-    { title: "Two Mothers and a Kite", author: "Yusuf Hart", cat: "Kids", colour: "#f6bd60" },
+    { title: "Two Mothers and a Kite", author: "Yusuf Hart", cat: "Kids", colour: "#f6bd60", best: true },
     { title: "The Bus That Waited", author: "Lin Abernathy", cat: "Kids", colour: "#84a59d" },
     { title: "Grandma's Allotment", author: "Bea Nwosu", cat: "Kids", colour: "#6a994e" },
-    { title: "Cut & Paste Revolution", author: "Mile End Zine Collective", cat: "Zines", colour: "#2b2b2b" },
+    { title: "Cut & Paste Revolution", author: "Mile End Zine Collective", sortName: "Mile End", cat: "Zines", colour: "#2b2b2b" },
     { title: "How to Fix a Bike (and Other Freedoms)", spine: "How to Fix a Bike", author: "Pip Varga", cat: "Zines", colour: "#e76f51" }
   ];
   const SHELVES = 3;
@@ -198,7 +198,7 @@ function startGame(stage, cardComplete) {
       say(`<span><b></b> by <span class="pl-a"></span> · <span class="pl-k"></span><br>Now tap where it should go.</span>`);
       cap.querySelector("b").textContent = b.title;
       cap.querySelector(".pl-a").textContent = b.author;
-      cap.querySelector(".pl-k").textContent = b.cat;
+      cap.querySelector(".pl-k").textContent = b.cat + (b.best ? " · ★ Bestseller" : "");
       render();
     } else if (lifted === i) {
       lifted = null; // put it back down
@@ -213,6 +213,93 @@ function startGame(stage, cardComplete) {
     if (lifted !== null) place(s, null);
   }
 
+  // ===== THE SHOP'S GUESS (plain rules, no AI) =====
+  // Read the shelf like a page: top shelf left to right, then the next shelf down.
+  // Each way of sorting gets a score from 0 (looks random) to 1 (spot on).
+
+  // Share of all pairs that are in order by key, rescaled so random ≈ 0 and perfect = 1.
+  // Pairs with equal keys are skipped.
+  function agree(order, key) {
+    let yes = 0, all = 0;
+    for (let a = 0; a < order.length; a++) {
+      for (let b = a + 1; b < order.length; b++) {
+        const x = key(order[a]), y = key(order[b]);
+        if (x === y) continue;
+        all++;
+        if (x < y) yes++;
+      }
+    }
+    return all ? Math.max(0, (yes / all - 0.5) / 0.5) : 0;
+  }
+  // The same, but a reversed sort (Z to A) counts too.
+  const eitherWay = (order, key) => Math.max(agree(order, key), agree(order.slice().reverse(), key));
+
+  // Hue (0–360) of a spine colour, or null for blacks, greys and very pale colours.
+  function hue(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (sat < 0.15 || l < 0.2) return null;
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  const HUES = BOOKS.map(b => hue(b.colour));
+  const sortTitle = t => t.toLowerCase().replace(/^(the|a) /, "");
+  const surname = b => (b.sortName || b.author.split(" ").pop()).toLowerCase();
+
+  function scores(order) {
+    // Colour: a rainbow can start anywhere on the colour wheel and run either way.
+    const coloured = order.filter(i => HUES[i] !== null);
+    let colour = 0;
+    coloured.forEach(start => {
+      colour = Math.max(colour, eitherWay(coloured, i => (HUES[i] - HUES[start] + 360) % 360));
+    });
+
+    // Category: how many neighbours share a category, compared with a random shelf.
+    const cats = new Set(BOOKS.map(b => b.cat));
+    let same = 0;
+    for (let k = 1; k < order.length; k++) if (BOOKS[order[k]].cat === BOOKS[order[k - 1]].cat) same++;
+    const most = order.length - cats.size;
+    let chance = 0;
+    cats.forEach(c => { const m = BOOKS.filter(b => b.cat === c).length; chance += m * (m - 1); });
+    const base = (chance / (order.length * (order.length - 1))) * (order.length - 1) / most;
+    const category = Math.max(0, (same / most - base) / (1 - base));
+
+    return {
+      category,
+      alphabetical: eitherWay(order, i => sortTitle(BOOKS[i].title)),
+      author: eitherWay(order, i => surname(BOOKS[i])),
+      colour,
+      bestsellers: agree(order, i => BOOKS[i].best ? 0 : 1)
+    };
+  }
+
+  const GUESSES = {
+    category: "By category?",
+    alphabetical: "Alphabetical, A to Z?",
+    author: "By author's surname?",
+    colour: "By colour, like a rainbow?",
+    bestsellers: "Bestsellers first?",
+    lend: "Hmm, I can't quite tell… by which one you'd lend your neighbour?"
+  };
+
+  // How high each score must be before the shop is confident. Tuned so a messy shelf almost
+  // never fools it, but a shelf with two or three books out of place still counts.
+  // (Category is a gentler measure; bestsellers is easy to get by luck with only 5 of them.)
+  const BAR = { category: 0.45, alphabetical: 0.6, author: 0.6, colour: 0.65, bestsellers: 0.75 };
+
+  // The score furthest over its bar wins; ties go to whichever is listed first above.
+  function guess() {
+    const s = scores(shelves.flat());
+    let pick = "lend", best = 0;
+    Object.keys(BAR).forEach(k => {
+      const margin = s[k] - BAR[k];
+      if (margin >= 0 && (pick === "lend" || margin > best)) { pick = k; best = margin; }
+    });
+    return pick;
+  }
+
   // ===== THE ENDING =====
   // "I think I've finished" is always there, so there's always a way to the end.
   let finishTimer = null;
@@ -225,14 +312,16 @@ function startGame(stage, cardComplete) {
     ask.className = "pl-ask";
     ask.innerHTML = `
       <div class="pl-card" role="dialog" aria-modal="true" aria-labelledby="pl-ask-h">
-        <h3 id="pl-ask-h">Ooh, lovely!</h3>
-        <p>So how did you sort it? Alphabetical? By author? Bestsellers first? By category?
-          By colour? By which one you'd lend your neighbour?</p>
+        <h3 id="pl-ask-h">Ooh, lovely! Let me guess…</h3>
+        <p class="pl-guess"></p>
         <div class="row">
           <button type="button" class="btn pl-yes">Yes, that's it!</button>
           <button type="button" class="btn ghost pl-no">Not yet</button>
         </div>
       </div>`;
+    const g = guess();
+    ask.dataset.guess = g;
+    ask.querySelector(".pl-guess").textContent = GUESSES[g];
     root.append(ask);
     ask.querySelector(".pl-yes").focus();
 
