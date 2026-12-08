@@ -7,8 +7,8 @@ window.CARD = {
   // (for example their JustGiving or website donate page). Leave it "" until you have one.
   charity: {
     name: "The People's Letters",
-    url: "https://www.crowdfunder.co.uk/p/the-peoples-letters",
-    why: "A worker-owned co-operative bookshop and community hub in Bethnal Green, built on diversity and collective care. Join their crowdfunder and be part of it."
+    url: "https://www.instagram.com/nikitalksclass/p/DgkCBx5iBSP/?hl=en",
+    why: "A worker-owned co-operative bookshop and community hub in Bethnal Green, built on diversity and collective care. They're aiming to sell 2,000 books before the year ends, and they've already sold over 1,000. Would you join them?"
   },
 
   // Used when the link doesn't say who the card is to / from.
