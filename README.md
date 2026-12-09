@@ -22,7 +22,7 @@ The feeling is cosy and unhurried. There's no wrong way to sort, and you can't w
 3. **"I think I've finished."** This button is always there. The shop takes one guess at how you
    sorted the shelf. **"Yes, that's it!"** ends the card, and **"Not yet"** lets you keep tidying.
 4. **The last screen** tells you about The People's Letters, and **Buy a book** opens their
-   [campaign post on Instagram](https://www.instagram.com/nikitalksclass/p/DgkCBx5iBSP/?hl=en).
+   [website](https://peoplesletters.org/).
 
 ### How the shop guesses (no AI)
 
