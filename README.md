@@ -64,7 +64,7 @@ You can also add the details to the address yourself:
 | The default greeting and the card's colours | `card.config.js` (`defaults`, `colours`) |
 | The books, the shelf, the decorations or the shop's guesses | `game.js` |
 
-The campaign message says "over 1,000" books sold. Update it in `card.config.js` as sales grow.
+The campaign message says "over 1,400" books sold. Update it in `card.config.js` as sales grow.
 
 Changes merged into `main` go live on the card a minute or two later (it's served by GitHub
 Pages). To try it on your own computer first, run `python3 -m http.server 8000` in this folder,
