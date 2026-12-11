@@ -92,8 +92,12 @@
 
   // Reveal screen links
   const donate = $("#donate");
-  if (ch.url) { donate.href = ch.url; donate.textContent = "Buy a book"; }
-  else { donate.hidden = true; $("#nolink").hidden = false; }
+  const note = $("#donate-note");
+  if (ch.url) {
+    donate.href = ch.url;
+    donate.textContent = ch.button || "Give to " + (ch.name || "the charity");
+    if (ch.note) note.textContent = ch.note;
+  } else { donate.hidden = true; note.hidden = true; $("#nolink").hidden = false; }
 
   const mine = $("#mine");
   if (C.templateUrl) mine.href = C.templateUrl; else mine.hidden = true;
